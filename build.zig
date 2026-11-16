@@ -9,7 +9,7 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .imports = &.{.{ .name = "zls", .module = zls.module("zls") }},
     });
-    const executable = b.addExecutable(.{ .name = "zig-import-sorter", .root_module = source });
+    const executable = b.addExecutable(.{ .name = "zig-import-sort", .root_module = source });
     b.installArtifact(executable);
     const tests = b.addTest(.{ .root_module = source });
     const test_step = b.step("test", "Test import sorting, formatting, and CLI behavior");
@@ -38,8 +38,8 @@ pub const Options = struct {
 };
 
 pub fn addSortImports(b: *std.Build, options: Options) *std.Build.Step.Run {
-    const dependency = options.dependency orelse b.dependency("zig-import-sorter", .{});
-    const executable = dependency.artifact("zig-import-sorter");
+    const dependency = options.dependency orelse b.dependency("zig-import-sort", .{});
+    const executable = dependency.artifact("zig-import-sort");
     return createRun(b, executable, options);
 }
 
@@ -48,11 +48,11 @@ fn createRun(b: *std.Build, executable: *std.Build.Step.Compile, options: Option
     run.has_side_effects = true;
     run.setCwd(b.path("."));
     for (options.paths) |path| {
-        run.addArg("--import-sorter-default-path");
+        run.addArg("--import-sort-default-path");
         run.addDirectoryArg2(path, .{});
     }
     if (options.check) {
-        run.addArg("--import-sorter-check");
+        run.addArg("--import-sort-check");
     }
     if (options.passthrough_args) run.addPassthruArgs();
     return run;
@@ -62,8 +62,8 @@ fn addCliTests(b: *std.Build, executable: *std.Build.Step.Compile, test_step: *s
     const cases = [_]struct { args: []const []const u8, exit_code: u8 }{
         .{ .args = &.{}, .exit_code = 0 },
         .{ .args = &.{"--unknown"}, .exit_code = 2 },
-        .{ .args = &.{"--import-sorter-default-path"}, .exit_code = 2 },
-        .{ .args = &.{ "--import-sorter-write", "--import-sorter-check" }, .exit_code = 2 },
+        .{ .args = &.{"--import-sort-default-path"}, .exit_code = 2 },
+        .{ .args = &.{ "--import-sort-write", "--import-sort-check" }, .exit_code = 2 },
     };
     for (cases) |case| {
         const run = b.addRunArtifact(executable);

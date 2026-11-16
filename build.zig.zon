@@ -1,7 +1,7 @@
 .{
-    .name = .zig_import_sorter,
+    .name = .zig_import_sort,
     .version = "0.1.0",
-    .fingerprint = 0xb3f1b3ff7044003c,
+    .fingerprint = 0x7eeb6001349f0b34,
     .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .zls = .{
