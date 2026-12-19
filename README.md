@@ -11,17 +11,14 @@ const isort = @import("zig-isort");
 
 pub fn build(b: *std.Build) void {
     const paths = &.{ b.path("build.zig"), b.path("src") };
-    const zls_version = "0.17.1";
     const fmt = isort.addSortImports(b, .{
         .paths = paths,
-        .zls_version = zls_version,
     });
     b.step("fmt", "Sort imports and format Zig files").dependOn(&fmt.step);
 
     const check = isort.addSortImports(b, .{
         .paths = paths,
         .check = true,
-        .zls_version = zls_version,
     });
     b.step("fmt-check", "Check import ordering and formatting").dependOn(&check.step);
 }
@@ -32,13 +29,13 @@ Paths use `[]const std.Build.LazyPath`.
 
 ## API options
 
-| Option             | Default                | Purpose                                             |
-| ------------------ | ---------------------- | --------------------------------------------------- |
-| `paths`            | Required               | Files and directories to process.                   |
-| `check`            | `false`                | Report changes without writing files.               |
-| `dependency`       | Resolved as `zig-isort` | Use an existing or renamed dependency.              |
-| `zls_version`      | `null`                 | Use an exact ZLS release instead of `zls` on `PATH`. |
-| `passthrough_args` | `true`                 | Forward build arguments after `--`.                 |
+| Option             | Default                 | Purpose                                |
+| ------------------ | ----------------------- | -------------------------------------- |
+| `paths`            | Required                | Files and directories to process.      |
+| `check`            | `false`                 | Report changes without writing files.  |
+| `dependency`       | Resolved as `zig-isort` | Use an existing or renamed dependency. |
+| `zls`              | `null`                  | Select the bundled or system ZLS.      |
+| `passthrough_args` | `true`                  | Forward build arguments after `--`.    |
 
 ### Custom dependency
 
@@ -55,20 +52,22 @@ The executable runs on the host, using the consuming project's working directory
 
 ### Selecting a ZLS version
 
-Omit `zls_version` to use the `zls` executable on `PATH` without fetching any
-ZLS packages. The installed server must support the `source.organizeImports`
-code action and UTF-8 positions.
+| `zls` value                | Behavior                                                                                     |
+| -------------------------- | -------------------------------------------------------------------------------------------- |
+| `null` (default)           | Use the bundled release matching the Zig compiler, or use `zls` on `PATH` if no pin matches. |
+| `.auto_version`            | Require a matching bundled release.                                                          |
+| `.{ .version = "0.17.1" }` | Require the exact bundled release.                                                           |
+| `.from_system_path`        | Use `zls` on `PATH` without fetching ZLS packages.                                           |
 
-```zig
-const fmt = isort.addSortImports(b, .{ .paths = paths });
-```
+Automatic selection matches the major, minor, and patch numbers of a stable
+Zig release. The bundled pins are `0.17.0` and `0.17.1`. Fetch or compile
+errors for a selected pin fail the build. ZLS on `PATH` must support the
+`source.organizeImports` code action and UTF-8 positions.
 
-The supported pins are `0.17.0` and `0.17.1`. Zig resolves only the selected
-release and its dependencies.
-
-For a custom dependency, specify the version when creating it with
-`b.dependency("sorter", .{ .zls_version = "0.17.1" })` and pass that dependency
-to `addSortImports`.
+For a custom dependency, configure ZLS on the dependency itself. Pass
+`.{ .zls_version = "0.17.1" }` for a pin or
+`.{ .zls_mode = .auto_version }` or `.{ .zls_mode = .from_system_path }`
+for the other explicit modes.
 
 ### Combining with `b.addFmt`
 
@@ -103,7 +102,8 @@ write mode). Flags can appear before or after paths. Use
 
 ## Development
 
-Requires Zig 0.17.1 or later and `zls` on `PATH` for tests and formatting.
+Requires Zig 0.17.1 or later. The standalone build uses the matching bundled
+release when available and falls back to `zls` on `PATH`.
 
 ```sh
 zig build test

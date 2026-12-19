@@ -4,12 +4,12 @@
     .fingerprint = 0x1bab163e349f0b34,
     .minimum_zig_version = "0.17.1",
     .dependencies = .{
-        .zls_0_17_0 = .{
+        .@"zls_0.17.0" = .{
             .url = "git+https://github.com/zigtools/zls#542462c4ddf045493fa9ca028ee6bc3f38b2754a",
             .hash = "zls-0.17.0-rmm5fjYwHAAfoBoodSZ8k3NYPa8ZZG60JPlOTGFrAhTw",
             .lazy = true,
         },
-        .zls_0_17_1 = .{
+        .@"zls_0.17.1" = .{
             .url = "git+https://github.com/zigtools/zls#7ca5d2f35aeb996c7ced24213145bdffa48dd2f1",
             .hash = "zls-0.17.1-rmm5fh81HADKOMx8wa4yKIP6EbS2a6g_ISGxRM3dFHNY",
             .lazy = true,
