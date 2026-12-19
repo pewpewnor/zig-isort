@@ -1,24 +1,29 @@
 const std = @import("std");
 
-const zls = @import("zls");
+const config = @import("config");
 
 pub fn formatSource(io: std.Io, allocator: std.mem.Allocator, environ: *const std.process.Environ.Map, source: []const u8, mode: std.zig.Ast.Mode) ![]u8 {
     var arena: std.heap.ArenaAllocator = .init(allocator);
     defer arena.deinit();
     const scratch_allocator = arena.allocator();
-    const organized = switch (mode) {
-        .zig => try organizeImports(io, scratch_allocator, environ, source),
-        .zon => source,
-    };
-    var tree = try std.zig.Ast.parse(scratch_allocator, try scratch_allocator.dupeSentinel(u8, organized, 0), .{ .mode = mode });
-    defer tree.deinit(scratch_allocator);
-    if (tree.errors.len != 0) {
-        return error.InvalidSyntax;
+    var tree = try std.zig.Ast.parse(scratch_allocator, try scratch_allocator.dupeSentinel(u8, source, 0), .{ .mode = mode });
+    if (tree.errors.len != 0) return error.InvalidSyntax;
+
+    if (mode == .zig and tree.rootDecls().len != 0) {
+        const organized = if (config.bundled_zls)
+            try organizeImports(io, scratch_allocator, environ, source)
+        else
+            try @import("installed_zls.zig").organizeImports(io, scratch_allocator, source);
+        if (!std.mem.eql(u8, source, organized)) {
+            tree = try std.zig.Ast.parse(scratch_allocator, try scratch_allocator.dupeSentinel(u8, organized, 0), .{ .mode = mode });
+            if (tree.errors.len != 0) return error.InvalidSyntax;
+        }
     }
     return tree.renderAlloc(allocator);
 }
 
 fn organizeImports(io: std.Io, allocator: std.mem.Allocator, environ: *const std.process.Environ.Map, source: []const u8) ![]const u8 {
+    const zls = @import("zls");
     var configuration: zls.configuration.Manager = try .init(io, allocator, environ);
     defer configuration.deinit();
     const server: *zls.Server = try .create(.{

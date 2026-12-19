@@ -66,14 +66,14 @@ fn parseArguments(allocator: std.mem.Allocator, arguments: []const []const u8) !
     var index: usize = 0;
     while (index < arguments.len) : (index += 1) {
         const argument = arguments[index];
-        if (!positional and std.mem.eql(u8, argument, "--import-sort-default-path")) {
+        if (!positional and std.mem.eql(u8, argument, "--default-path")) {
             index += 1;
             if (index == arguments.len) return error.MissingDefaultPath;
             try result.default_paths.append(allocator, arguments[index]);
         } else if (!positional and std.mem.eql(u8, argument, "--")) {
             positional = true;
         } else if (!positional and std.mem.startsWith(u8, argument, "-")) {
-            const mode = if (std.mem.eql(u8, argument, "--import-sort-write")) true else if (std.mem.eql(u8, argument, "--import-sort-check")) false else return error.UnknownOption;
+            const mode = if (std.mem.eql(u8, argument, "--zig-isort-write")) true else if (std.mem.eql(u8, argument, "--zig-isort-check")) false else return error.UnknownOption;
             if (selected_mode) |previous| {
                 if (previous != mode) return error.ConflictingModes;
             }
@@ -187,11 +187,11 @@ test "arguments select defaults and explicit paths replace them" {
     try std.testing.expect(empty.should_write);
     try std.testing.expectEqual(@as(usize, 0), empty.paths().len);
 
-    var defaults = try parseArguments(allocator, &.{ "--import-sort-default-path", "src", "--import-sort-default-path", "build.zig" });
+    var defaults = try parseArguments(allocator, &.{ "--default-path", "src", "--default-path", "build.zig" });
     defer defaults.deinit(allocator);
     try std.testing.expectEqualSlices([]const u8, &.{ "src", "build.zig" }, defaults.paths());
 
-    var explicit = try parseArguments(allocator, &.{ "--import-sort-default-path", "missing", "one.zig", "--import-sort-check", "two.zon" });
+    var explicit = try parseArguments(allocator, &.{ "--default-path", "missing", "one.zig", "--zig-isort-check", "two.zon" });
     defer explicit.deinit(allocator);
     try std.testing.expect(!explicit.should_write);
     try std.testing.expectEqualSlices([]const u8, &.{ "one.zig", "two.zon" }, explicit.paths());
@@ -199,17 +199,17 @@ test "arguments select defaults and explicit paths replace them" {
 
 test "arguments handle terminator repeated modes and invalid options" {
     const allocator = std.testing.allocator;
-    var positional = try parseArguments(allocator, &.{ "--import-sort-check", "--import-sort-check", "--", "-file.zig", "--import-sort-write" });
+    var positional = try parseArguments(allocator, &.{ "--zig-isort-check", "--zig-isort-check", "--", "-file.zig", "--zig-isort-write" });
     defer positional.deinit(allocator);
     try std.testing.expect(!positional.should_write);
-    try std.testing.expectEqualSlices([]const u8, &.{ "-file.zig", "--import-sort-write" }, positional.paths());
-    var write = try parseArguments(allocator, &.{ "--import-sort-write", "--import-sort-write" });
+    try std.testing.expectEqualSlices([]const u8, &.{ "-file.zig", "--zig-isort-write" }, positional.paths());
+    var write = try parseArguments(allocator, &.{ "--zig-isort-write", "--zig-isort-write" });
     defer write.deinit(allocator);
     try std.testing.expect(write.should_write);
     try std.testing.expectError(error.UnknownOption, parseArguments(allocator, &.{ "file.zig", "--unknown" }));
-    try std.testing.expectError(error.MissingDefaultPath, parseArguments(allocator, &.{ "--import-sort-default-path", "src", "--import-sort-default-path" }));
-    try std.testing.expectError(error.ConflictingModes, parseArguments(allocator, &.{ "--import-sort-write", "--import-sort-check" }));
-    try std.testing.expectError(error.ConflictingModes, parseArguments(allocator, &.{ "--import-sort-check", "--import-sort-write" }));
+    try std.testing.expectError(error.MissingDefaultPath, parseArguments(allocator, &.{ "--default-path", "src", "--default-path" }));
+    try std.testing.expectError(error.ConflictingModes, parseArguments(allocator, &.{ "--zig-isort-write", "--zig-isort-check" }));
+    try std.testing.expectError(error.ConflictingModes, parseArguments(allocator, &.{ "--zig-isort-check", "--zig-isort-write" }));
 }
 
 test "file discovery recurses and excludes hidden build and unrelated entries" {
@@ -271,7 +271,7 @@ test "file discovery skips symlinks and rejects explicit symlink paths" {
 }
 
 fn parseWithAllocator(allocator: std.mem.Allocator) !void {
-    var arguments = try parseArguments(allocator, &.{ "--import-sort-default-path", "src", "file.zig", "--import-sort-check" });
+    var arguments = try parseArguments(allocator, &.{ "--default-path", "src", "file.zig", "--zig-isort-check" });
     defer arguments.deinit(allocator);
     try std.testing.expect(!arguments.should_write);
     try std.testing.expectEqual(@as(usize, 1), arguments.paths().len);
