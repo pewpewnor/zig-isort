@@ -10,10 +10,7 @@ const supported_zls_releases = [_][]const u8{
 
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{});
-    const requested_version = if (b.dep_prefix.len != 0)
-        b.option([]const u8, "zls_version", "Exact ZLS release to bundle")
-    else
-        null;
+    const requested_version = b.option([]const u8, "zls_version", "Exact ZLS release to bundle");
     const mode = if (b.dep_prefix.len != 0)
         b.option(ZlsMode, "zls_mode", "Require automatic selection or use ZLS from PATH")
     else

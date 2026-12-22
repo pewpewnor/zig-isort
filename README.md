@@ -56,8 +56,8 @@ const check = isort.addSortImports(b, .{
 | `.from_system_path`        | Use `zls` on `PATH` without fetching a ZLS package. |
 
 Automatic selection matches the major, minor, and patch numbers of a stable Zig
-release. Bundled pins are `0.17.0` and `0.17.1`. A system ZLS must support the
-`source.organizeImports` code action and UTF-8 positions.
+release. Bundled versions are listed in [build.zig.zon](build.zig.zon). A system
+ZLS must support the `source.organizeImports` code action and UTF-8 positions.
 
 Run `zig build fmt-check` after setting `zls`. To allow a command-line override,
 declare a build option in the consuming project's `build.zig` and pass its value
@@ -121,3 +121,10 @@ zig build test
 zig build check
 zig build fmt-check
 ```
+
+Use `zig build test -Dzls_version=0.17.1` to test an explicit bundled version.
+
+The `Update bundled ZLS` workflow checks for stable ZLS releases weekly and can
+also run manually from the default branch. It tests new pins with a compatible
+stable Zig compiler and opens or updates a pull request. Enable **Allow GitHub
+Actions to create and approve pull requests** in the repository's Actions settings.

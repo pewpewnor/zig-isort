@@ -1,0 +1,72 @@
+name: Update bundled ZLS
+
+on:
+  schedule:
+    - cron: '0 0 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: update-bundled-zls
+
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.ref_name == github.event.repository.default_branch && github.ref_type == 'branch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      changed: ${{ steps.update.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: List upstream releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --paginate --slurp 'repos/zigtools/zls/releases?per_page=100' > "$RUNNER_TEMP/zls-releases.json"
+      - name: Update and test new pins
+        id: update
+        run: |
+          python3 .github/scripts/update-zls.py < "$RUNNER_TEMP/zls-releases.json"
+          if ! git diff --quiet -- build.zig build.zig.zon; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.update.outputs.changed == 'true'
+        with:
+          name: zls-pins
+          path: |
+            build.zig
+            build.zig.zon
+          if-no-files-found: error
+
+  pull-request:
+    needs: verify
+    if: needs.verify.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: zls-pins
+          path: ${{ runner.temp }}/zls-pins
+      - name: Apply verified pins
+        run: cp -- "$RUNNER_TEMP/zls-pins/build.zig" "$RUNNER_TEMP/zls-pins/build.zig.zon" .
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          branch: automation/update-zls
+          add-paths: |
+            build.zig
+            build.zig.zon
+          commit-message: 'chore: bundle new ZLS releases'
+          title: 'Bundle new ZLS releases'
+          body: Adds commit and package-hash pins for new stable ZLS releases that passed the plugin test suite.
