@@ -114,17 +114,10 @@ write mode). Flags can appear before or after paths. Use
 
 ## Development
 
-Requires Zig 0.17.1 or later.
-
 ```sh
 zig build test
 zig build check
 zig build fmt-check
 ```
 
-Use `zig build test -Dzls_version=0.17.1` to test an explicit bundled version.
-
-The `Update bundled ZLS` workflow checks for stable ZLS releases weekly and can
-also run manually from the default branch. It tests new pins with a compatible
-stable Zig compiler and opens or updates a pull request. Enable **Allow GitHub
-Actions to create and approve pull requests** in the repository's Actions settings.
+Use `zig build test -Dzls_version=X.X.X` to test an explicit bundled version.
